@@ -25,7 +25,6 @@ from scipy.stats import gaussian_kde
 from asp_benchmark.common import load_results
 from asp_benchmark.data_generation import ELDERLY_MULT, EFFECT
 from asp_benchmark.paths import CSV, DOCS_DIR, GOLDEN_RESULTS, RESULTS_DIR, RUNS_DIR, TRUTH
-from asp_benchmark.scoring import run_tests
 from asp_benchmark.stats import bootstrap_ci
 
 # ---------------------------------------------------------------- palette and style
@@ -234,33 +233,6 @@ heading(fig, "Older patients benefit more from ASP",
         f"X-learner effects for treated patients. 65 and over minus under 40: bootstrap 95% interval {lo:.2f} to {hi:.2f} days")
 save(fig, "cate_by_age.png")
 
-# ================================================================ 5. golden unit tests as a report card
-test_rows = run_tests(G)
-n_ok = sum(r["passed"] for r in test_rows)
-W, H = 10.4, 0.62 + 0.36 * len(test_rows) + 1.05
-fig = plt.figure(figsize=(W, H))
-fig.text(0.4 / W, 1 - 0.3 / H, "Golden solution: all 14 scored tests passed" if n_ok == len(test_rows) else f"Golden solution: {n_ok} of {len(test_rows)} tests passed",
-         fontsize=15, fontweight="bold", va="top")
-bar = fig.add_axes([0.4 / W, 1 - 0.95 / H, 4.0 / W, 0.2 / H])
-bar.set_xlim(0, 1)
-bar.set_ylim(0, 1)
-bar.axis("off")
-bar.plot([0.02, 0.98], [0.5, 0.5], lw=11, color=GRID, solid_capstyle="round")
-bar.plot([0.02, 0.02 + 0.96 * n_ok / len(test_rows)], [0.5, 0.5], lw=11, color=PASS, solid_capstyle="round")
-fig.text(4.65 / W, 1 - 0.85 / H, f"{n_ok} of {len(test_rows)}", fontsize=11, fontweight="bold", va="center")
-body = fig.add_axes([0.4 / W, 0.25 / H, (W - 0.8) / W, (H - 1.4) / H])
-body.set_xlim(0, W - 0.8)
-body.set_ylim(len(test_rows), 0)
-body.axis("off")
-for i, r in enumerate(test_rows):
-    if i % 2 == 0:
-        body.add_patch(FancyBboxPatch((0, i + 0.05), W - 0.8, 0.9, boxstyle="round,pad=0,rounding_size=0.12", fc="#f2f4f8", ec="none", mutation_aspect=1))
-    body.text(0.15, i + 0.5, r["id"], fontsize=9.5, fontweight="bold", color=INK2, va="center")
-    body.text(0.85, i + 0.5, r["desc"], fontsize=9.5, va="center")
-    body.add_patch(FancyBboxPatch((W - 0.8 - 0.95, i + 0.22), 0.8, 0.56, boxstyle="round,pad=0,rounding_size=0.25", fc=PASS if r["passed"] else FAIL, ec="none"))
-    body.text(W - 0.8 - 0.55, i + 0.5, "PASS" if r["passed"] else "FAIL", fontsize=8.5, fontweight="bold", color="white", ha="center", va="center")
-save(fig, "golden_unit_tests.png")
-
 # ================================================================ agent trials: shared helpers
 LEADERBOARD = ALL[(ALL.cond == "original") & (ALL.trial < 5)]
 
@@ -304,39 +276,7 @@ if len(ALL):
             "Original prompt, trials 0 to 4 of every model. Tied models share a rank")
     save(fig, "leaderboard.png")
 
-    # ============================================================ 7. every trial of every model
-    fig, ax = canvas(9.6, 5.3, left=2.0, right=2.6, top=1.2, bottom=0.8)
-    ax.set_xlim(-0.6, 14.6)
-    ax.set_ylim(len(order) - 0.45, -0.55)
-    ax.set_xticks(range(0, 15, 2))
-    vgrid(ax)
-    rng = np.random.default_rng(1)
-    for i, m in enumerate(order):
-        sub = LEADERBOARD[LEADERBOARD.model == m]
-        ordered = sub.sort_values(["score", "trial"]).reset_index(drop=True)
-        seen = {}
-        for _, r in ordered.iterrows():
-            k = seen.get(r.score, 0)
-            seen[r.score] = k + 1
-            same = int((ordered.score == r.score).sum())
-            j = (k - (same - 1) / 2) * 0.17  # dots with the same score stack in a column, never overlapping
-            if r.ok:
-                ax.scatter([r.score], [i + j], s=62, color=MODEL_COLORS[m], edgecolor=SURFACE, linewidth=1.6, zorder=4)
-            else:
-                ax.scatter([r.score], [i + j], s=62, facecolor=SURFACE, edgecolor=MODEL_COLORS[m], linewidth=2, zorder=4)
-        s = stats[m]
-        ax.text(14.95, i, f"mean {s['mean']:.1f}", fontsize=10, fontweight="bold", va="center")
-        ax.text(-0.02, i, m, transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=11, color=INK)
-    ax.set_yticks([])
-    ax.spines["left"].set_visible(False)
-    ax.set_xlabel("Score of each trial (14 tests)")
-    handles = [Line2D([], [], marker="o", ms=9, mfc=INK2, mec=SURFACE, mew=2, ls="", label="valid results"),
-               Line2D([], [], marker="o", ms=9, mfc=SURFACE, mec=INK2, mew=2, ls="", label="no valid results (score 0)")]
-    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 1.12), ncol=2, frameon=False, fontsize=9, labelcolor=INK2)
-    heading(fig, "Every trial, every model", "Five trials per model on the original prompt")
-    save(fig, "model_comparison_scores.png")
-
-    # ============================================================ 8. pass rate of each test by model
+    # ============================================================ 7. pass rate of each test by model
     valid_runs = LEADERBOARD[LEADERBOARD.ok]
     ids = [f"S{i}" for i in range(1, 15)]
     fig, ax = canvas(11.4, 4.6, left=2.3, right=0.35, top=1.2, bottom=0.95)
@@ -359,7 +299,7 @@ if len(ALL):
             "Pass rate among trials with valid results: teal is all passed, amber is none, and a percentage is shown wherever a test was missed")
     save(fig, "model_comparison_tests.png")
 
-    # ============================================================ 9. gemini-2.5-pro, original against pinned prompt
+    # ============================================================ 8. gemini-2.5-pro, original against pinned prompt
     P = ALL[ALL.model == "gemini-2.5-pro"]
     fig, ax = canvas(8.2, 5.2, left=0.95, right=0.4, top=1.3, bottom=0.85)
     ax.set_xlim(-0.5, 1.95)
@@ -395,7 +335,7 @@ if len(ALL):
             "One dot per trial; the diamond is the mean and the whisker its 95% bootstrap interval")
     save(fig, "agent_scores.png")
 
-    # ============================================================ 10. gemini-2.5-pro, tests passed in each trial
+    # ============================================================ 9. gemini-2.5-pro, tests passed in each trial
     Ps = P.sort_values(["cond", "trial"]).reset_index(drop=True)
     fig, ax = canvas(11.6, 6.1, left=1.9, right=0.35, top=1.55, bottom=0.85)
     n_orig = int((Ps.cond == "original").sum())
