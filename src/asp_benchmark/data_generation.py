@@ -6,7 +6,7 @@
 Design (everything the benchmark claims is set here, so it can be checked):
 
 * 15 hospitals, 5 regions, 2017-2022 (the 2020 and 2021 cohorts then have 3 and 4 pre-periods). Hospitals 1-5 adopt ASP in 2020, 6-9 in 2021,
-  10-15 never (adoption correlates with size: better-resourced hospitals adopt earlier).
+  10-15 never (adoption is not linked to the hospital effects).
 * antibiotic_duration (primary outcome) has a hospital random intercept (SD 1.8 days)
   -> ICC ~ 0.2. length_of_stay has a tiny hospital effect -> ICC ~ 0.04 (the trap).
 * The ASP effect is heterogeneous across cohorts AND dynamic in exposure time:
@@ -112,7 +112,7 @@ def generate(seed=SEED):
         "hospital_sd_duration": HOSP_SD_DUR,
         "residual_sd_duration": RESID_SD_DUR,
         "hospital_sd_los": HOSP_SD_LOS,
-        "cox_log_hr_asp_generating": 0.35,
+        "asp_log_time_shift": -0.35,
         "followup_cap_days": FOLLOWUP_CAP,
         "censoring_note": "28-day cap + independent exponential loss to follow-up (mean 60d); not calendar-driven",
     }

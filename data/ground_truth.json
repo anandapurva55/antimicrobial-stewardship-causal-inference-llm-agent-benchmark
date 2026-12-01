@@ -15,7 +15,7 @@
   "hospital_sd_duration": 1.8,
   "residual_sd_duration": 2.9,
   "hospital_sd_los": 0.3,
-  "cox_log_hr_asp_generating": 0.35,
+  "asp_log_time_shift": -0.35,
   "followup_cap_days": 28.0,
   "censoring_note": "28-day cap + independent exponential loss to follow-up (mean 60d); not calendar-driven"
 }

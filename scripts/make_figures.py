@@ -230,7 +230,7 @@ ax.set_xlabel("Estimated effect on antibiotic duration (days; more negative is a
 vgrid(ax)
 lo, hi = G["cate_elderly_minus_young_ci"]
 heading(fig, "Older patients benefit more from ASP",
-        f"X-learner effects for treated patients. 65 and over minus under 40: bootstrap 95% interval {lo:.2f} to {hi:.2f} days")
+        f"X-learner effects, treated patients shown. 65 and over minus under 40 across all patients: 95% interval {lo:.2f} to {hi:.2f} days")
 save(fig, "cate_by_age.png")
 
 # ================================================================ agent trials: shared helpers
